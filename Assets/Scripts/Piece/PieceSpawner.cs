@@ -48,7 +48,10 @@ public class PieceSpawner : MonoBehaviour
                 // ãÓÇî’ñ è„Ç…ê∂ê¨
                 Vector3 position = new Vector3(x, heightOffset, y);
 
-                Instantiate(prefab, position, prefab.transform.rotation);
+                GameObject pieceObject = Instantiate(prefab, position, prefab.transform.rotation);
+
+                PieceObject pieceInfo = pieceObject.GetComponent<PieceObject>();
+                pieceInfo.SetCoordinates(x, y);
             }
         }
     }
