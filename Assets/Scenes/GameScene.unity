@@ -205,13 +205,13 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 330585543}
   serializedVersion: 2
-  m_LocalRotation: {x: 0.38734803, y: 0, z: 0, w: 0.9219336}
-  m_LocalPosition: {x: 3.48, y: 8.65, z: -3.17}
+  m_LocalRotation: {x: 0.4881966, y: -0, z: -0, w: 0.8727338}
+  m_LocalPosition: {x: 3.48, y: 10.5, z: -1.3}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 0}
-  m_LocalEulerAnglesHint: {x: 39.465, y: 1.632, z: 0.869}
+  m_LocalEulerAnglesHint: {x: 58.444, y: 0, z: 0}
 --- !u!114 &330585547
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -596,6 +596,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::SquareClickHandler
   mainCamera: {fileID: 330585545}
   board: {fileID: 1708724373}
+  selectHeight: 0.3
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0

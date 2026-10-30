@@ -10,4 +10,12 @@ public class PieceObject : MonoBehaviour
         X = x;
         Y = y;
     }
+
+    public void MoveTo(int  x, int y)
+    {
+        X = x; Y = y;
+
+        // PieceSpawnerÇÃheighOffSetÇ∆ìØÇ∂çÇÇ≥Ç…Ç∑ÇÈ
+        transform.position = new Vector3(X, 0.5f, Y);
+    }
 }

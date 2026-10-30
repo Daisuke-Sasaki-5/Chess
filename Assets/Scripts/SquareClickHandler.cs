@@ -36,8 +36,16 @@ public class SquareClickHandler : MonoBehaviour
 
         if(pieceObject != null)
         {
+            // 別の駒が選択されていて、クリック先が移動可能なら捕獲
+            if (selectPiece != null && selectPiece != pieceObject && IsHighlighted(pieceObject.X, pieceObject.Y))
+            {
+                MoveSelectPiece(pieceObject.X, pieceObject.Y, pieceObject);
+
+                return;
+            }
+
             // 選択中の駒をもう一度クリックした場合は解除
-            if(selectPiece == pieceObject)
+            if (selectPiece == pieceObject)
             {
                 // 元の位置に戻す
                 selectPiece.transform.position = originalPosition;
@@ -50,7 +58,7 @@ public class SquareClickHandler : MonoBehaviour
             }
 
             // 別の駒が選択されているなら元の位置に戻す
-            if(selectPiece != null)
+            if (selectPiece != null)
             {
                 selectPiece.transform.position = originalPosition;
                 selectPiece = null;
@@ -72,7 +80,7 @@ public class SquareClickHandler : MonoBehaviour
             }
 
             // ポーンの移動先を表示
-            ShowPawnMoves(selectPiece);
+            ShowMoves(selectPiece);
 
             Piece piece = board.GetPiece(pieceObject.X, pieceObject.Y);
 
@@ -80,12 +88,19 @@ public class SquareClickHandler : MonoBehaviour
             return;
         }
 
+
         // 駒でなければマスか確認
         Square square = hitInfo.collider.GetComponent<Square>();
 
         if (square != null)
         {
-            Debug.Log($"マスをクリック({square.X},{square.Y}");
+            // 駒が選択されていなければ何もしない
+            if (selectPiece == null) return;
+
+            // 移動可能なマスか確認
+            if (!highlightedSquares.Contains(square)) return;
+
+            MoveSelectPiece(square.X, square.Y, null);
         }
     }
 
@@ -105,13 +120,22 @@ public class SquareClickHandler : MonoBehaviour
         highlightedSquares.Clear();
     }
 
-    private void ShowPawnMoves(PieceObject pieceObject)
+    private void ShowMoves(PieceObject pieceObject)
     {
         Piece piece = board.GetPiece(pieceObject.X, pieceObject.Y);
 
-        if(piece == null || piece.Type != PieceType.Pawn) { return; }
+        if(piece == null) { return; }
 
-        List<Vector2Int> moves = PawnMoveColections.GetForwardMoves(board, piece,pieceObject.X, pieceObject.Y);
+        List<Vector2Int> moves = new List<Vector2Int>();
+
+        if(piece.Type == PieceType.Pawn)
+        {
+            moves = PawnMoveColections.GetForwardMoves(board, piece, pieceObject.X, pieceObject.Y);
+        }
+        else if(piece.Type == PieceType.Rook)
+        {
+            moves = RookMoveCollections.GetMoves(board, piece, pieceObject.X, pieceObject.Y);
+        }
 
         foreach (Vector2Int move in moves)
         {
@@ -122,5 +146,43 @@ public class SquareClickHandler : MonoBehaviour
             square.SetHeight(true);
             highlightedSquares.Add(square);
         }
+    }
+
+    // 移動可能なマスか調べる
+    private bool IsHighlighted(int x, int y)
+    {
+        foreach(Square square in highlightedSquares)
+        {
+            if(square.X == x && square.Y == y) return true;
+        }
+        return false;
+    }
+
+    // 駒の移動処理
+    private void MoveSelectPiece(int toX, int toY, PieceObject targetPiece)
+    {
+        // 移動前の座標
+        int fromX = selectPiece.X;
+        int fromY = selectPiece.Y;
+
+        // 捕獲対象がいる場合は削除
+        if(targetPiece != null)
+        {
+            Destroy(targetPiece.gameObject);
+        }
+
+        // 盤面データを更新
+        board.MovePiece(fromX, fromY, toX, toY);
+
+        // 盤面上の駒を移動
+        selectPiece.MoveTo(toX, toY);
+
+        // 選択状態を解除
+        selectPiece = null;
+
+        // ハイライトを解除
+        ClearHighlights();
+
+        Debug.Log($"駒を移動:({fromX},{fromY}) → ({toX},{toY})");
     }
 }

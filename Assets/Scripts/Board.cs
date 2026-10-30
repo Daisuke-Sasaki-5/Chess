@@ -32,6 +32,16 @@ public class Board : MonoBehaviour
         pieces[x,y] = piece;
     }
 
+    // ‹î‚ÌˆÚ“®ˆ—
+    public void MovePiece(int fromX, int fromY, int toX, int toY)
+    {
+        Piece piece = GetPiece(fromX, fromY);
+        if (piece == null) return;
+
+        SetPiece(toX, toY, piece);
+        SetPiece(fromX, fromY, null);
+    }
+
     //À•W‚ª”Õ–Ê‚Ì”ÍˆÍ“à‚©Šm”F‚·‚é
     private bool IsInsideBoard(int x, int y)
     {
