@@ -123,29 +123,56 @@ public class SquareClickHandler : MonoBehaviour
     private void ShowMoves(PieceObject pieceObject)
     {
         Piece piece = board.GetPiece(pieceObject.X, pieceObject.Y);
-
-        if(piece == null) { return; }
+        Debug.Log($"選択した駒の種類: {piece.Type}");
+        if (piece == null) { return; }
 
         List<Vector2Int> moves = new List<Vector2Int>();
 
+        // ポーンの移動先表示
         if(piece.Type == PieceType.Pawn)
         {
             moves = PawnMoveColections.GetForwardMoves(board, piece, pieceObject.X, pieceObject.Y);
         }
+
+        // ルークの移動先表示
         else if(piece.Type == PieceType.Rook)
         {
             moves = RookMoveCollections.GetMoves(board, piece, pieceObject.X, pieceObject.Y);
         }
 
-        foreach (Vector2Int move in moves)
+        // ナイトの移動先表示
+        else if(piece.Type == PieceType.Knight)
         {
-            Square square = squares[move.x, move.y];
-
-            if (square == null) continue;
-
-            square.SetHeight(true);
-            highlightedSquares.Add(square);
+            moves = KnightMoveCollections.GetMoves(board, piece, pieceObject.X, pieceObject.Y);
         }
+
+        // ビショップの移動先表示
+        else if(piece.Type == PieceType.Bishop)
+        {
+            moves = BishopMoveCollections.GetMoves(board, piece, pieceObject.X, pieceObject.Y);
+        }
+
+        // クイーンの移動先表示
+        else if(piece.Type == PieceType.Queen)
+        {
+            moves = QueenMoveCollections.GetMoves(board, piece, pieceObject.X, pieceObject.Y);
+        }
+
+        // キングの移動先表示
+        else if(piece.Type == PieceType.King)
+        {
+            moves = KingMoveCollections.GetMoves(board, piece, pieceObject.X, pieceObject.Y);
+        }
+
+            foreach (Vector2Int move in moves)
+            {
+                Square square = squares[move.x, move.y];
+
+                if (square == null) continue;
+
+                square.SetHeight(true);
+                highlightedSquares.Add(square);
+            }
     }
 
     // 移動可能なマスか調べる

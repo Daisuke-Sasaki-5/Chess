@@ -2,13 +2,16 @@ using UnityEngine;
 using System.Collections.Generic;
 using System;
 
+/// <summary>
+/// ƒ‹[ƒN‚Ì“®‚«
+/// </summary>
 public static class RookMoveCollections
 {
     public static List<Vector2Int>GetMoves(Board board, Piece piece, int x, int y)
     {
         List<Vector2Int> moves = new List<Vector2Int>();
 
-        if(piece == null || piece.Type != PieceType.Rook) { return moves; }
+        if(piece == null || piece.Type != PieceType.Rook && piece.Type != PieceType.Queen) { return moves; }
 
         // ã‰º¶‰E‚ÌˆÚ“®•ûŒü
         int[,] directions =

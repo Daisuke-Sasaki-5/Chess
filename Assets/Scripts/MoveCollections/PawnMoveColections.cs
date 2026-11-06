@@ -1,6 +1,9 @@
 using System.Collections.Generic;
 using UnityEngine;
 
+/// <summary>
+/// ƒ|[ƒ“‚Ì“®‚«
+/// </summary>
 public static class PawnMoveColections
 {
     public static List<Vector2Int> GetForwardMoves(Board board, Piece piece, int x, int y)
