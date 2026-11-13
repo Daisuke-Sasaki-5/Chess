@@ -26,6 +26,9 @@ public static class KingMoveCollections
             {-1, -1 }
         };
 
+        // 相手の色を取得
+        PieceColor enemyColor = piece.Color == PieceColor.White ? PieceColor.Black : PieceColor.White;
+
         for (int i = 0; i < directions.GetLength(0); i++)
         {
             int targetX = x + directions[i, 0];
@@ -35,11 +38,20 @@ public static class KingMoveCollections
 
             Piece targetPiece = board.GetPiece(targetX, targetY);
 
-            // 空きマス、または敵の駒がいるマスなら移動可能
-            if (targetPiece == null || targetPiece.Color != piece.Color)
+            // 味方の駒がいるマスには移動できない
+            if (targetPiece != null && targetPiece.Color == piece.Color)
             {
-                moves.Add(new Vector2Int(targetX, targetY));
+                continue;
             }
+
+            // 相手に攻撃されているマスには移動できない
+            if(board.IsSquareAttacked(targetX, targetY, enemyColor))
+            {
+                Debug.Log($"移動不可: ({targetX}, {targetY}) 攻撃側: {enemyColor}");
+                continue;
+            }
+
+            moves.Add(new Vector2Int(targetX, targetY));
         }
         return moves;
     }

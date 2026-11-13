@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 public class Board : MonoBehaviour
@@ -73,5 +74,63 @@ public class Board : MonoBehaviour
             SetPiece(x, 6, new Piece(PieceType.Pawn, PieceColor.Black));
             SetPiece(x, 7, new Piece(backColor[x], PieceColor.Black));
         }
+    }
+
+    /// <summary>
+    /// 指定した色のキングの位置を取得する
+    /// </summary>
+    public bool TryGetKingPosition(PieceColor color, out Vector2Int kingPosition)
+    {
+        for (int x = 0; x < BoardSize; x++)
+        {
+            for (int y = 0; y < BoardSize; y++)
+            {
+                Piece piece = GetPiece(x, y);
+
+                // キングかつ指定した色なら位置を返す
+                if (piece != null &&
+                    piece.Type == PieceType.King &&
+                    piece.Color == color)
+                {
+                    kingPosition = new Vector2Int(x, y);
+                    return true;
+                }
+            }
+        }
+
+        // キングが見つからなかった場合
+        kingPosition = new Vector2Int(-1, -1);
+        return false;
+    }
+
+    /// <summary>
+    /// 指定したマスが指定した色の駒に攻撃されているか
+    /// </summary>
+    /// <param name="x"></param>
+    /// <param name="y"></param>
+    /// <param name="attackerColor"></param>
+    /// <returns></returns>
+    public bool IsSquareAttacked(int x, int y, PieceColor attackerColor)
+    {
+        for(int boardX = 0; boardX < 8; boardX++)
+        {
+            for(int boardY = 0; boardY < 8; boardY++)
+            {
+                Piece piece = GetPiece(boardX, boardY);
+
+                // 駒が存在しない、または攻撃側の色ではない場合スキップ
+                if(piece == null || piece.Color != attackerColor)
+                {
+                    continue;
+                }
+
+                // その駒の攻撃範囲を取得
+                List<Vector2Int> attacks = PieceAttackCollection.GetAttackMoves(this, piece, boardX, boardY);
+
+                // 調べたいマスが攻撃範囲に含まれているか
+                if(attacks.Contains(new Vector2Int(x, y))) { return true; }
+            }
+        }
+        return false;
     }
 }
