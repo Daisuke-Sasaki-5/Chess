@@ -12,6 +12,13 @@ public class Board : MonoBehaviour
         SetupIntialPosition();
     }
 
+    [ContextMenu("Test Check")]
+    public void TestCheck()
+    {
+        Debug.Log($"White King Check: {IsKingInCheck(PieceColor.White)}");
+        Debug.Log($"Black King Check: {IsKingInCheck(PieceColor.Black)}");
+    }
+
     // 指定したマスの駒を取得する
     public Piece GetPiece(int x, int y)
     {
@@ -101,6 +108,31 @@ public class Board : MonoBehaviour
         // キングが見つからなかった場合
         kingPosition = new Vector2Int(-1, -1);
         return false;
+    }
+
+    /// <summary>
+    /// 指定した色のキングがチェックされているか
+    /// </summary>
+    public bool IsKingInCheck(PieceColor kingColor)
+    {
+        // キングの位置を取得
+        if (!TryGetKingPosition(kingColor, out Vector2Int kingPosition))
+        {
+            return false;
+        }
+
+        // 相手の色を取得
+        PieceColor enemyColor =
+            kingColor == PieceColor.White
+            ? PieceColor.Black
+            : PieceColor.White;
+
+        // キングの位置が相手に攻撃されているか確認
+        return IsSquareAttacked(
+            kingPosition.x,
+            kingPosition.y,
+            enemyColor
+        );
     }
 
     /// <summary>

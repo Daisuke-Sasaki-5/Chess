@@ -22,8 +22,17 @@ public class SquareClickHandler : MonoBehaviour
     // ハイライト中のマス
     private List<Square> highlightedSquares = new List<Square>();
 
+    // ゲームの終了フラグ
+    private bool isGameOver = false;
+
+    // 現在の手番(最初は白)
+    private PieceColor currentTurn = PieceColor.White;
+
     private void Update()
     {
+        // ゲーム終了後はクリック操作を受け付けない
+        if (isGameOver) return;
+
         if(Mouse.current == null) {  return; }
         if(!Mouse.current.leftButton.wasPressedThisFrame) { return; }
 
@@ -65,6 +74,18 @@ public class SquareClickHandler : MonoBehaviour
             }
 
             ClearHighlights();
+
+            // 自分の手番ではない駒は選択できない
+            Piece clickedPiece = board.GetPiece(pieceObject.X, pieceObject.Y);
+
+            if (clickedPiece == null || clickedPiece.Color != currentTurn)
+            {
+                Debug.Log("相手の手番です");
+                return;
+            }
+            {
+                
+            }
 
             // 選択対象を切り替える
             selectPiece = pieceObject;
@@ -123,8 +144,10 @@ public class SquareClickHandler : MonoBehaviour
     private void ShowMoves(PieceObject pieceObject)
     {
         Piece piece = board.GetPiece(pieceObject.X, pieceObject.Y);
-        Debug.Log($"選択した駒の種類: {piece.Type}");
+
         if (piece == null) { return; }
+
+        Debug.Log($"選択した駒の種類: {piece.Type}");
 
         List<Vector2Int> moves = new List<Vector2Int>();
 
@@ -164,15 +187,19 @@ public class SquareClickHandler : MonoBehaviour
             moves = KingMoveCollections.GetMoves(board, piece, pieceObject.X, pieceObject.Y);
         }
 
-            foreach (Vector2Int move in moves)
-            {
-                Square square = squares[move.x, move.y];
+        // 移動候補から合法手だけを残す
+        moves = LegalMoveCalculator.GetLegalMoves(board, piece, pieceObject.X, pieceObject.Y, moves);
 
-                if (square == null) continue;
+        // 合法手のマスだけハイライト
+        foreach (Vector2Int move in moves)
+        {
+            Square square = squares[move.x, move.y];
 
-                square.SetHeight(true);
-                highlightedSquares.Add(square);
-            }
+            if (square == null) continue;
+
+            square.SetHeight(true);
+            highlightedSquares.Add(square);
+        }
     }
 
     // 移動可能なマスか調べる
@@ -191,6 +218,16 @@ public class SquareClickHandler : MonoBehaviour
         // 移動前の座標
         int fromX = selectPiece.X;
         int fromY = selectPiece.Y;
+
+        // 移動する駒の情報を取得
+        Piece movingPiece = board.GetPiece(fromX, fromY);
+        PieceColor movingColor = movingPiece.Color;
+
+        // 駒が移動したことを記録
+        movingPiece.HasMoved = true;
+
+        // 相手の色を取得
+        PieceColor enemyColor = movingColor == PieceColor.White ? PieceColor.Black : PieceColor.White;
 
         // 捕獲対象がいる場合は削除
         if(targetPiece != null)
@@ -211,5 +248,34 @@ public class SquareClickHandler : MonoBehaviour
         ClearHighlights();
 
         Debug.Log($"駒を移動:({fromX},{fromY}) → ({toX},{toY})");
+
+        // 相手のキングがチェックされているか確認
+        bool isCheck = board.IsKingInCheck(enemyColor);
+
+        // 相手に合法手が残っているか確認
+        bool hasLegalMoves =
+            LegalMoveCalculator.HasAnyLegalMoves(board, enemyColor);
+
+        if (isCheck && !hasLegalMoves)
+        {
+            Debug.Log($"{movingColor}の勝利！チェックメイト！");
+            isGameOver = true;
+        }
+        else if (!isCheck && !hasLegalMoves)
+        {
+            Debug.Log("ステイルメイト！引き分け！");
+            isGameOver = true;
+        }
+        else if (isCheck)
+        {
+            Debug.Log($"{enemyColor}のキングがチェックされています！");
+        }
+
+        // ゲームが終了していなければ手番を交代
+        if(!isGameOver)
+        {
+            currentTurn = enemyColor;
+            Debug.Log($"現在の手番:{currentTurn}");
+        }
     }
 }

@@ -53,7 +53,83 @@ public static class KingMoveCollections
 
             moves.Add(new Vector2Int(targetX, targetY));
         }
+
+        // キャスリングの候補を追加
+        if (CanCastle(board, piece, x, y, 1))
+        {
+            moves.Add(new Vector2Int(x + 2, y));
+        }
+
+        if (CanCastle(board, piece, x, y, -1))
+        {
+            moves.Add(new Vector2Int(x - 2, y));
+        }
+
         return moves;
+    }
+
+    /// <summary>
+    /// キャスリングが可能か判定
+    /// </summary>
+    private static bool CanCastle(
+        Board board,
+        Piece king,
+        int x,
+        int y,
+        int direction)
+    {
+        // キングが移動済みなら不可
+        if (king.HasMoved)
+            return false;
+
+        // ルークの位置
+        int rookX = direction == 1 ? 7 : 0;
+
+        Piece rook = board.GetPiece(rookX, y);
+
+        // ルークが存在しない、または味方のルークでない場合は不可
+        if (rook == null ||
+            rook.Type != PieceType.Rook ||
+            rook.Color != king.Color)
+        {
+            return false;
+        }
+
+        // ルークが移動済みなら不可
+        if (rook.HasMoved)
+            return false;
+
+        // キングとルークの間に駒がないか確認
+        int startX = direction == 1 ? x + 1 : x - 1;
+        int endX = direction == 1 ? rookX - 1 : rookX + 1;
+
+        for (int checkX = startX;
+             direction == 1 ? checkX <= endX : checkX >= endX;
+             checkX += direction)
+        {
+            if (board.GetPiece(checkX, y) != null)
+                return false;
+        }
+
+        // 相手の色を取得
+        PieceColor enemyColor =
+            king.Color == PieceColor.White
+            ? PieceColor.Black
+            : PieceColor.White;
+
+        // キングが現在チェックされている場合は不可
+        if (board.IsSquareAttacked(x, y, enemyColor))
+            return false;
+
+        // キングが通過するマスが攻撃されている場合は不可
+        if (board.IsSquareAttacked(x + direction, y, enemyColor))
+            return false;
+
+        // キングの移動先が攻撃されている場合は不可
+        if (board.IsSquareAttacked(x + direction * 2, y, enemyColor))
+            return false;
+
+        return true;
     }
 
     private static bool IsInsideBoard(int x, int y)
