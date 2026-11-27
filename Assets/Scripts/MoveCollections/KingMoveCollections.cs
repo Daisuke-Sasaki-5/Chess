@@ -79,8 +79,12 @@ public static class KingMoveCollections
         int direction)
     {
         // キングが移動済みなら不可
-        if (king.HasMoved)
-            return false;
+        if (king.HasMoved) return false;
+
+        // キングが初期位置にいなければ不可
+        int kingStartY = king.Color == PieceColor.White ? 0 : 7;
+
+        if (x != 4 || y != kingStartY) return false;
 
         // ルークの位置
         int rookX = direction == 1 ? 7 : 0;
@@ -121,13 +125,27 @@ public static class KingMoveCollections
         if (board.IsSquareAttacked(x, y, enemyColor))
             return false;
 
-        // キングが通過するマスが攻撃されている場合は不可
-        if (board.IsSquareAttacked(x + direction, y, enemyColor))
-            return false;
+        // 通過マスを取得
+        int transitX = x + direction;
 
-        // キングの移動先が攻撃されている場合は不可
-        if (board.IsSquareAttacked(x + direction * 2, y, enemyColor))
-            return false;
+        // キングを一時的に通過マスへ移動
+        board.SetPiece(transitX, y, king);
+        board.SetPiece(x, y, null);
+
+        // 通過マスが攻撃されているか確認
+        bool isTransitAttacked =
+            board.IsSquareAttacked(transitX, y, enemyColor);
+
+        // 盤面を元に戻す
+        board.SetPiece(x, y, king);
+        board.SetPiece(transitX, y, null);
+
+        if (isTransitAttacked) return false;
+
+        // 最終移動先が攻撃されているか確認
+        int destinationX = x + direction * 2;
+
+        if (board.IsSquareAttacked(destinationX, y, enemyColor)) return false;
 
         return true;
     }

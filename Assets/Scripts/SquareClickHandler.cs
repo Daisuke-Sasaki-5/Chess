@@ -212,6 +212,23 @@ public class SquareClickHandler : MonoBehaviour
         return false;
     }
 
+    // 指定座標にあるPieceObjectを取得
+    private PieceObject GetPieceObjectAt(int x, int y)
+    {
+        PieceObject[] allPieces =
+            FindObjectsByType<PieceObject>(FindObjectsSortMode.None);
+
+        foreach (PieceObject pieceObject in allPieces)
+        {
+            if (pieceObject.X == x && pieceObject.Y == y)
+            {
+                return pieceObject;
+            }
+        }
+
+        return null;
+    }
+
     // 駒の移動処理
     private void MoveSelectPiece(int toX, int toY, PieceObject targetPiece)
     {
@@ -223,23 +240,149 @@ public class SquareClickHandler : MonoBehaviour
         Piece movingPiece = board.GetPiece(fromX, fromY);
         PieceColor movingColor = movingPiece.Color;
 
+        // アンパッサン判定
+        bool isEnPassant = false;
+        Vector2Int enPassantPawnPosition = new Vector2Int(-1, -1);
+        PieceObject enPassantPawnObject = null;
+
+        if (movingPiece.Type == PieceType.Pawn &&
+            targetPiece == null &&
+            board.TryGetEnPassantPawn(
+                movingColor,
+                toX,
+                toY,
+                out enPassantPawnPosition))
+        {
+            Piece enPassantPawn = board.GetPiece(
+                enPassantPawnPosition.x,
+                enPassantPawnPosition.y);
+
+            if (enPassantPawn != null &&
+                enPassantPawn.Type == PieceType.Pawn &&
+                enPassantPawn.Color != movingColor)
+            {
+                isEnPassant = true;
+
+                // 捕獲するポーンのGameObjectを取得
+                enPassantPawnObject = GetPieceObjectAt(
+                    enPassantPawnPosition.x,
+                    enPassantPawnPosition.y);
+            }
+        }
+
+        // キャスリングかどうか
+        bool isCastling =
+            movingPiece.Type == PieceType.King &&
+            Mathf.Abs(toX - fromX) == 2;
+
+        // キャスリング時のルーク情報
+        Piece rook = null;
+        PieceObject rookObject = null;
+
+        int rookFromX = -1;
+        int rookToX = -1;
+
+        if (isCastling)
+        {
+            // キングが右に移動するなら右側のルーク、左なら左側
+            rookFromX = toX > fromX ? 7 : 0;
+
+            // ルークの移動先
+            rookToX = toX > fromX ? toX - 1 : toX + 1;
+
+            // 盤面データからルークを取得
+            rook = board.GetPiece(rookFromX, fromY);
+
+            // ルークのGameObjectを取得
+            rookObject = GetPieceObjectAt(rookFromX, fromY);
+
+            Debug.Log($"【キャスリング移動前】");
+            Debug.Log($"キング: ({fromX}, {fromY}) / HasMoved: {movingPiece.HasMoved}");
+            Debug.Log($"ルーク: ({rookFromX}, {fromY}) / HasMoved: {rook?.HasMoved}");
+
+            if (rook == null || rookObject == null)
+            {
+                Debug.LogError("キャスリング時のルークが見つかりません！");
+                return;
+            }
+        }
+
         // 駒が移動したことを記録
         movingPiece.HasMoved = true;
+
+        // キャスリングの場合はルークも移動させる
+        if (isCastling)
+        {
+            // ルークも移動済みにする
+            rook.HasMoved = true;
+
+            // 盤面データ上でルークを移動
+            board.MovePiece(rookFromX, fromY, rookToX, fromY);
+        }
 
         // 相手の色を取得
         PieceColor enemyColor = movingColor == PieceColor.White ? PieceColor.Black : PieceColor.White;
 
-        // 捕獲対象がいる場合は削除
-        if(targetPiece != null)
+        // 通常の捕獲
+        if (targetPiece != null)
         {
             Destroy(targetPiece.gameObject);
         }
 
+        // アンパッサンの場合
+        if (isEnPassant)
+        {
+            // 捕獲対象のGameObjectを削除
+            if (enPassantPawnObject != null)
+            {
+                Destroy(enPassantPawnObject.gameObject);
+            }
+
+            // 盤面データから捕獲対象のポーンを削除
+            board.SetPiece(
+                enPassantPawnPosition.x,
+                enPassantPawnPosition.y,
+                null);
+        }
+
+        // 前のアンパッサン可能状態を解除
+        board.ClearEnPassantTarget();
+
         // 盤面データを更新
         board.MovePiece(fromX, fromY, toX, toY);
 
+        // ポーンが2マス進んだ場合、新しいアンパッサン可能状態を登録
+        if (movingPiece.Type == PieceType.Pawn &&
+            Mathf.Abs(toY - fromY) == 2)
+        {
+            int targetY = (fromY + toY) / 2;
+
+            board.SetEnPassantTarget(
+                targetX: toX,
+                targetY: targetY,
+                pawnX: toX,
+                pawnY: toY,
+                eligibleColor: enemyColor);
+        }
+
         // 盤面上の駒を移動
         selectPiece.MoveTo(toX, toY);
+
+        // キャスリングの場合はルークのGameObjectも移動
+        if (isCastling)
+        {
+            rookObject.MoveTo(rookToX, fromY);
+        }
+
+        if (isCastling)
+        {
+            Debug.Log("【キャスリング移動後】");
+            Debug.Log($"キング: ({selectPiece.X}, {selectPiece.Y}) / HasMoved: {movingPiece.HasMoved}");
+            Debug.Log($"ルーク: ({rookObject.X}, {rookObject.Y}) / HasMoved: {rook.HasMoved}");
+            Debug.Log($"盤面データ キング移動先: {board.GetPiece(toX, toY)?.Type}");
+            Debug.Log($"盤面データ ルーク移動先: {board.GetPiece(rookToX, fromY)?.Type}");
+            Debug.Log($"盤面データ 元のルーク位置: {board.GetPiece(rookFromX, fromY)?.Type}");
+        }
 
         // 選択状態を解除
         selectPiece = null;

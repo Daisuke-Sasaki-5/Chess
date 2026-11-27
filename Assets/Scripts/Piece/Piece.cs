@@ -1,4 +1,3 @@
-using UnityEngine;
 
 public class Piece
 {
@@ -12,5 +11,24 @@ public class Piece
     {
         Type = type;
         Color = color;
+    }
+
+    /// <summary>
+    /// ƒ|[ƒ“‚ğ¸Ši‚³‚¹‚é
+    /// </summary>
+    public void Promote(PieceType newType)
+    {
+        if (Type != PieceType.Pawn) return;
+
+        // ¸Ši‰Â”\‚È‹î‚¾‚¯‚ğ‹–‰Â‚·‚é
+        if (newType != PieceType.Queen &&
+            newType != PieceType.Rook &&
+            newType != PieceType.Bishop &&
+            newType != PieceType.Knight)
+        {
+            return;
+        }
+
+        Type = newType;
     }
 }

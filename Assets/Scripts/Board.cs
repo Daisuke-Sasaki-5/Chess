@@ -7,6 +7,13 @@ public class Board : MonoBehaviour
 
     private Piece[,] pieces = new Piece[BoardSize,BoardSize];
 
+    // アンパッサンの判定情報
+    private bool hasEnPassantTarget = false;
+
+    private Vector2Int enPassantTarget; // 移動先
+    private Vector2Int enPassantPawn;   // 捕獲するポーンの位置
+    private PieceColor enPassantEligibleColor; // 実行できる側
+
     public void Intialize()
     {
         SetupIntialPosition();
@@ -58,6 +65,8 @@ public class Board : MonoBehaviour
 
     public void SetupIntialPosition()
     {
+        ClearEnPassantTarget();
+
         // 左から順番に並ぶ後列の駒
         PieceType[] backColor =
         {
@@ -164,5 +173,50 @@ public class Board : MonoBehaviour
             }
         }
         return false;
+    }
+
+    /// <summary>
+    /// アンパッサン可能な状態を登録する
+    /// </summary>
+    public void SetEnPassantTarget(
+        int targetX, int targetY,
+        int pawnX, int pawnY,
+        PieceColor eligibleColor)
+    {
+        hasEnPassantTarget = true;
+
+        enPassantTarget = new Vector2Int(targetX, targetY);
+        enPassantPawn = new Vector2Int(pawnX, pawnY);
+        enPassantEligibleColor = eligibleColor;
+    }
+
+    /// <summary>
+    /// 指定したマスでアンパッサンが可能か確認する
+    /// </summary>
+    public bool TryGetEnPassantPawn(
+        PieceColor color,
+        int targetX, int targetY,
+        out Vector2Int pawnPosition)
+    {
+        pawnPosition = new Vector2Int(-1, -1);
+
+        if (!hasEnPassantTarget) return false;
+        if (color != enPassantEligibleColor) return false;
+
+        if (enPassantTarget != new Vector2Int(targetX, targetY))
+        {
+            return false;
+        }
+
+        pawnPosition = enPassantPawn;
+        return true;
+    }
+
+    /// <summary>
+    /// アンパッサン可能な状態を解除する
+    /// </summary>
+    public void ClearEnPassantTarget()
+    {
+        hasEnPassantTarget = false;
     }
 }

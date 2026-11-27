@@ -21,6 +21,31 @@ public static class LegalMoveCalculator
             Piece movingPiece = board.GetPiece(fromX, fromY);
             Piece targetPiece = board.GetPiece(toX, toY);
 
+            // アンパッサンかどうか
+            bool isEnPassant = false;
+            Vector2Int enPassantPawnPosition = new Vector2Int(-1, -1);
+            Piece enPassantPawn = null;
+
+            if (piece.Type == PieceType.Pawn &&
+                targetPiece == null &&
+                board.TryGetEnPassantPawn(
+                    piece.Color,
+                    toX,
+                    toY,
+                    out enPassantPawnPosition))
+            {
+                enPassantPawn = board.GetPiece(
+                    enPassantPawnPosition.x,
+                    enPassantPawnPosition.y);
+
+                if (enPassantPawn != null &&
+                    enPassantPawn.Type == PieceType.Pawn &&
+                    enPassantPawn.Color != piece.Color)
+                {
+                    isEnPassant = true;
+                }
+            }
+
             // キャスリングかどうか
             bool isCastling =
                 piece.Type == PieceType.King &&
@@ -52,6 +77,15 @@ public static class LegalMoveCalculator
                 board.SetPiece(rookFromX, fromY, null);
             }
 
+            // アンパッサンの場合、捕獲されるポーンを一時的に取り除く
+            if (isEnPassant)
+            {
+                board.SetPiece(
+                    enPassantPawnPosition.x,
+                    enPassantPawnPosition.y,
+                    null);
+            }
+
             // キングを仮移動
             board.SetPiece(toX, toY, movingPiece);
             board.SetPiece(fromX, fromY, null);
@@ -62,6 +96,15 @@ public static class LegalMoveCalculator
             // 盤面を元に戻す
             board.SetPiece(fromX, fromY, movingPiece);
             board.SetPiece(toX, toY, targetPiece);
+
+            // アンパッサンで取り除いたポーンを元に戻す
+            if (isEnPassant)
+            {
+                board.SetPiece(
+                    enPassantPawnPosition.x,
+                    enPassantPawnPosition.y,
+                    enPassantPawn);
+            }
 
             // ルークも元の位置に戻す
             if (isCastling)

@@ -54,6 +54,36 @@ public static class PawnMoveColections
             }
         }
 
+        // アンパッサン判定
+        for (int dx = -1; dx <= 1; dx += 2)
+        {
+            int targetX = x + dx;
+            int targetY = y + direction;
+
+            // 盤面外なら無視
+            if (!IsInsideBoard(targetX, targetY)) continue;
+
+            // アンパッサン可能な移動先か確認
+            if (board.TryGetEnPassantPawn(
+                piece.Color,
+                targetX,
+                targetY,
+                out Vector2Int pawnPosition))
+            {
+                // 捕獲対象が相手のポーンか確認
+                Piece targetPawn = board.GetPiece(
+                    pawnPosition.x,
+                    pawnPosition.y);
+
+                if (targetPawn != null &&
+                    targetPawn.Type == PieceType.Pawn &&
+                    targetPawn.Color != piece.Color)
+                {
+                    moves.Add(new Vector2Int(targetX, targetY));
+                }
+            }
+        }
+
         return moves;
     }
 
