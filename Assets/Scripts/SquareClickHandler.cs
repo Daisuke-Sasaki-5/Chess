@@ -6,6 +6,7 @@ public class SquareClickHandler : MonoBehaviour
 {
     [SerializeField] private Camera mainCamera;
     [SerializeField] private Board board;
+    [SerializeField] private PieceSpawner pieceSpawner;
 
     // 現在選択している駒
     private PieceObject selectPiece;
@@ -15,6 +16,9 @@ public class SquareClickHandler : MonoBehaviour
 
     [Header("選択時駒を浮かせる高さ")]
     [SerializeField] private float selectHeight = 0.3f;
+
+    [Header("昇格UI")]
+    [SerializeField] private GameObject promotionPanel;
 
     // 盤面のマスを座標で管理する
     private Square[,] squares = new Square[8, 8];
@@ -28,10 +32,20 @@ public class SquareClickHandler : MonoBehaviour
     // 現在の手番(最初は白)
     private PieceColor currentTurn = PieceColor.White;
 
+    // ポーンの昇格選択中かどうか
+    private bool isPromotionPending = false;
+
+    // 昇格選択が終わるまで保持する情報
+    private Piece pendingPromotionPiece;
+    private PieceObject pendingPromotionObject;
+
     private void Update()
     {
         // ゲーム終了後はクリック操作を受け付けない
         if (isGameOver) return;
+
+        // 昇格選択中は通常の盤面操作を受け付けない
+        if (isPromotionPending) return;
 
         if(Mouse.current == null) {  return; }
         if(!Mouse.current.leftButton.wasPressedThisFrame) { return; }
@@ -271,9 +285,7 @@ public class SquareClickHandler : MonoBehaviour
         }
 
         // キャスリングかどうか
-        bool isCastling =
-            movingPiece.Type == PieceType.King &&
-            Mathf.Abs(toX - fromX) == 2;
+        bool isCastling = movingPiece.Type == PieceType.King && Mathf.Abs(toX - fromX) == 2;
 
         // キャスリング時のルーク情報
         Piece rook = null;
@@ -374,6 +386,30 @@ public class SquareClickHandler : MonoBehaviour
             rookObject.MoveTo(rookToX, fromY);
         }
 
+        // ポーンが最終弾に到達したか確認
+        bool isPromotion = movingPiece.Type == PieceType.Pawn && ((movingColor == PieceColor.White && toY == 7) || (movingColor == PieceColor.Black && toY == 0));
+        
+        if (isPromotion)
+        {
+            // 昇格選択中の状態にする
+            isPromotionPending = true;
+            promotionPanel.SetActive(true);
+
+            // 昇格完了まで必要な情報を保持
+            pendingPromotionPiece = movingPiece;
+            pendingPromotionObject = selectPiece;
+
+            // 駒の選択状態を解除
+            selectPiece = null;
+
+            // ハイライトを解除
+            ClearHighlights();
+
+            Debug.Log("ポーンの昇格");
+
+            return;
+        }
+
         if (isCastling)
         {
             Debug.Log("【キャスリング移動後】");
@@ -420,5 +456,102 @@ public class SquareClickHandler : MonoBehaviour
             currentTurn = enemyColor;
             Debug.Log($"現在の手番:{currentTurn}");
         }
+    }
+
+    // 昇格先が選択されたときに呼び出す
+    public void CompletePromotion(PieceType newType)
+    {
+        if (!isPromotionPending) return;
+
+        // 昇格可能な駒か確認
+        if (newType != PieceType.Queen &&
+            newType != PieceType.Rook &&
+            newType != PieceType.Bishop &&
+            newType != PieceType.Knight)
+        {
+            Debug.LogError("選択できない昇格先です");
+            return;
+        }
+
+        // 昇格する側の色を保存
+        PieceColor movingColor = pendingPromotionPiece.Color;
+
+        // 相手の色を取得
+        PieceColor enemyColor =
+            movingColor == PieceColor.White
+            ? PieceColor.Black
+            : PieceColor.White;
+
+        // 駒のGameObjectを置き換える
+        PieceObject newPieceObject = pieceSpawner.ReplacePieceObject(
+            pendingPromotionObject,
+            newType,
+            movingColor
+        );
+
+        // 置き換えに失敗した場合は中断
+        if (newPieceObject == null) return;
+
+        // 盤面データ上の駒を昇格
+        pendingPromotionPiece.Promote(newType);
+
+        Debug.Log($"ポーンが {newType} に昇格しました！");
+
+        // 昇格選択パネルを非表示にする
+        promotionPanel.SetActive(false);
+
+        // 昇格待ちを解除
+        isPromotionPending = false;
+        pendingPromotionPiece = null;
+        pendingPromotionObject = null;
+
+        // 相手のキングがチェックされているか確認
+        bool isCheck = board.IsKingInCheck(enemyColor);
+
+        // 相手に合法手が残っているか確認
+        bool hasLegalMoves =
+            LegalMoveCalculator.HasAnyLegalMoves(board, enemyColor);
+
+        if (isCheck && !hasLegalMoves)
+        {
+            Debug.Log($"{movingColor}の勝利！チェックメイト！");
+            isGameOver = true;
+        }
+        else if (!isCheck && !hasLegalMoves)
+        {
+            Debug.Log("ステイルメイト！引き分け！");
+            isGameOver = true;
+        }
+        else if (isCheck)
+        {
+            Debug.Log($"{enemyColor}のキングがチェックされています！");
+        }
+
+        // ゲームが終了していなければ手番を交代
+        if (!isGameOver)
+        {
+            currentTurn = enemyColor;
+            Debug.Log($"現在の手番:{currentTurn}");
+        }
+    }
+
+    public void PromoteToQueen()
+    {
+        CompletePromotion(PieceType.Queen);
+    }
+
+    public void PromoteToRook()
+    {
+        CompletePromotion(PieceType.Rook);
+    }
+
+    public void PromoteToBishop()
+    {
+        CompletePromotion(PieceType.Bishop);
+    }
+
+    public void PromoteToKnight()
+    {
+        CompletePromotion(PieceType.Knight);
     }
 }

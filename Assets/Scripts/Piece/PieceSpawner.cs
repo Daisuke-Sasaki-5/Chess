@@ -25,6 +25,8 @@ public class PieceSpawner : MonoBehaviour
     [Header("Position")]
     [SerializeField] private float heightOffset = 0.5f;
 
+    [SerializeField] private PieceSpawner pieceSpawner;
+
     private void Start()
     {
         board.Intialize();
@@ -98,5 +100,55 @@ public class PieceSpawner : MonoBehaviour
                     return null;
             }
         }
+    }
+
+    // 盤上の駒を別の種類の駒に置き換える
+    public PieceObject ReplacePieceObject(PieceObject oldPieceObject, PieceType newType, PieceColor color)
+    {
+        if (oldPieceObject == null)
+        {
+            Debug.LogError("置き換える駒が見つかりません！");
+            return null;
+        }
+
+        // 昇格先のPrefabを取得
+        GameObject prefab = GetPiecePrefab(newType, color);
+
+        if (prefab == null)
+        {
+            Debug.LogError($"Prefabが設定されていません: {newType} / {color}");
+            return null;
+        }
+
+        // 元の駒の位置と座標を保存
+        Vector3 position = oldPieceObject.transform.position;
+        Quaternion rotation = prefab.transform.rotation;
+
+        int x = oldPieceObject.X;
+        int y = oldPieceObject.Y;
+
+        // 新しい駒を生成
+        GameObject newObject = Instantiate(
+            prefab,
+            position,
+            rotation
+        );
+
+        // 座標情報を設定
+        PieceObject newPieceObject = newObject.GetComponent<PieceObject>();
+
+        if (newPieceObject == null)
+        {
+            Debug.LogError("新しいPrefabにPieceObjectがありません！");
+            Destroy(newObject);
+            return null;
+        }
+
+        newPieceObject.SetCoordinates(x, y);
+
+        // 古い駒を削除
+        Destroy(oldPieceObject.gameObject);
+
+        return newPieceObject;
     }
 }
