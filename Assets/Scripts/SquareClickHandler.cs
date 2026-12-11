@@ -7,6 +7,7 @@ public class SquareClickHandler : MonoBehaviour
     [SerializeField] private Camera mainCamera;
     [SerializeField] private Board board;
     [SerializeField] private PieceSpawner pieceSpawner;
+    [SerializeField] private CpuPlayer cpuPlayer;
 
     // 現在選択している駒
     private PieceObject selectPiece;
@@ -39,8 +40,13 @@ public class SquareClickHandler : MonoBehaviour
     private Piece pendingPromotionPiece;
     private PieceObject pendingPromotionObject;
 
+    // 駒の移動処理中かどうか
+    private bool isProcessingMove = false;
+
     private void Update()
     {
+        if (isProcessingMove) return;
+
         // ゲーム終了後はクリック操作を受け付けない
         if (isGameOver) return;
 
@@ -62,7 +68,7 @@ public class SquareClickHandler : MonoBehaviour
             // 別の駒が選択されていて、クリック先が移動可能なら捕獲
             if (selectPiece != null && selectPiece != pieceObject && IsHighlighted(pieceObject.X, pieceObject.Y))
             {
-                MoveSelectPiece(pieceObject.X, pieceObject.Y, pieceObject);
+                MoveSelectPiece(selectPiece, pieceObject.X, pieceObject.Y, pieceObject);
 
                 return;
             }
@@ -135,7 +141,7 @@ public class SquareClickHandler : MonoBehaviour
             // 移動可能なマスか確認
             if (!highlightedSquares.Contains(square)) return;
 
-            MoveSelectPiece(square.X, square.Y, null);
+            MoveSelectPiece(selectPiece, square.X, square.Y, null);
         }
     }
 
@@ -244,11 +250,11 @@ public class SquareClickHandler : MonoBehaviour
     }
 
     // 駒の移動処理
-    private void MoveSelectPiece(int toX, int toY, PieceObject targetPiece)
+    private void MoveSelectPiece(PieceObject movingObject, int toX, int toY, PieceObject targetPiece)
     {
         // 移動前の座標
-        int fromX = selectPiece.X;
-        int fromY = selectPiece.Y;
+        int fromX = movingObject.X;
+        int fromY = movingObject.Y;
 
         // 移動する駒の情報を取得
         Piece movingPiece = board.GetPiece(fromX, fromY);
@@ -378,7 +384,7 @@ public class SquareClickHandler : MonoBehaviour
         }
 
         // 盤面上の駒を移動
-        selectPiece.MoveTo(toX, toY);
+        movingObject.MoveTo(toX, toY);
 
         // キャスリングの場合はルークのGameObjectも移動
         if (isCastling)
@@ -388,16 +394,15 @@ public class SquareClickHandler : MonoBehaviour
 
         // ポーンが最終弾に到達したか確認
         bool isPromotion = movingPiece.Type == PieceType.Pawn && ((movingColor == PieceColor.White && toY == 7) || (movingColor == PieceColor.Black && toY == 0));
-        
+
         if (isPromotion)
         {
             // 昇格選択中の状態にする
             isPromotionPending = true;
-            promotionPanel.SetActive(true);
 
             // 昇格完了まで必要な情報を保持
             pendingPromotionPiece = movingPiece;
-            pendingPromotionObject = selectPiece;
+            pendingPromotionObject = movingObject;
 
             // 駒の選択状態を解除
             selectPiece = null;
@@ -406,6 +411,17 @@ public class SquareClickHandler : MonoBehaviour
             ClearHighlights();
 
             Debug.Log("ポーンの昇格");
+
+            // CPU（黒）の場合は自動でクイーンに昇格
+            if (movingColor == PieceColor.Black)
+            {
+                CompletePromotion(PieceType.Queen);
+            }
+            else
+            {
+                // プレイヤー（白）の場合は昇格先を選択
+                promotionPanel.SetActive(true);
+            }
 
             return;
         }
@@ -455,6 +471,11 @@ public class SquareClickHandler : MonoBehaviour
         {
             currentTurn = enemyColor;
             Debug.Log($"現在の手番:{currentTurn}");
+
+            if (currentTurn == PieceColor.Black)
+            {
+                StartCpuTurn();
+            }
         }
     }
 
@@ -532,7 +553,58 @@ public class SquareClickHandler : MonoBehaviour
         {
             currentTurn = enemyColor;
             Debug.Log($"現在の手番:{currentTurn}");
+
+            if (currentTurn == PieceColor.Black)
+            {
+                StartCoroutine(StartCpuTurnAfterFrame());
+            }
         }
+    }
+
+    // CPUの駒を移動させる
+    public void MoveCpuPiece(CpuPlayer.CpuMove move)
+    {
+        // 移動元の駒オブジェクトを取得
+        PieceObject movingObject = GetPieceObjectAt(
+            move.FromX,
+            move.FromY);
+
+        if (movingObject == null)
+        {
+            Debug.LogError("CPUの移動元の駒が見つかりません");
+            return;
+        }
+
+        // 移動先の駒オブジェクトを取得（捕獲対象）
+        PieceObject targetObject = GetPieceObjectAt(
+            move.ToX,
+            move.ToY);
+
+        // 共通の移動処理を呼び出す
+        MoveSelectPiece(movingObject, move.ToX, move.ToY, targetObject);
+    }
+
+    // CPUの手番を開始する
+    private void StartCpuTurn()
+    {
+        if (isGameOver) return;
+        if (isPromotionPending) return;
+        if (currentTurn != PieceColor.Black) return;
+
+        CpuPlayer.CpuMove move = cpuPlayer.GetNextMove();
+
+        // 合法手がなければ何もしない
+        if (move.FromX == -1) return;
+
+        MoveCpuPiece(move);
+    }
+
+    private System.Collections.IEnumerator StartCpuTurnAfterFrame()
+    {
+        // Destroyの処理が完了するまで1フレーム待つ
+        yield return null;
+
+        StartCpuTurn();
     }
 
     public void PromoteToQueen()
